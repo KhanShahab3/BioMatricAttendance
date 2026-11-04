@@ -55,6 +55,8 @@ namespace BioMatricAttendance.Services
 
           
             var devices = await _instituteRepository.GetDevicesByInstituteId(instituteId);
+            var FacilitydeviceIds = devices.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
             var deviceIds = devices.Select(d => d.DeviceId).ToList();
 
             if (!deviceIds.Any())
@@ -69,8 +71,8 @@ namespace BioMatricAttendance.Services
         
             var candidates = await _instituteRepository.GetCandidatesByDeviceIds(deviceIds);
 
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
             var faculityMaleCount = faculty.Where(f => f.gender == Gender.Male).Count();
             var faculityFemaleCount = faculty.Where(f => f.gender == Gender.Female).Count();
             var StudentMaleCount = students.Where(f => f.gender == Gender.Male).Count();
@@ -126,12 +128,9 @@ namespace BioMatricAttendance.Services
                     .ToList();
 
                 var shiftStudents = shiftCandidates
-                    .Where(c => c.Previliges == "NormalUser")
-                    .ToList();
+                    .Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
-                var shiftFaculty = shiftCandidates
-                    .Where(c => c.Previliges == "Manager")
-                    .ToList();
+                var shiftFaculty = shiftCandidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
 
                 var shiftStudentPresent =
                     shiftStudents.Count(c => presentUserIds.Contains(c.DeviceUserId));
@@ -188,7 +187,8 @@ namespace BioMatricAttendance.Services
             var(toayUtc, tomorrowUtc)=DateTimeHelper.GetUtcRangeForPakistanDate(null,null);
 
             var devices = await _instituteRepository.GetDevicesByInstituteId(instituteId);
-
+            var FacilitydeviceIds = devices.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
             var deviceIds = devices.Select(d => d.DeviceId).ToList();
 
             if (!deviceIds.Any())
@@ -198,9 +198,7 @@ namespace BioMatricAttendance.Services
             var candidates = await _instituteRepository.GetCandidatesByDeviceIds(deviceIds);
 
             
-            var students = candidates
-                .Where(c => c.Previliges == "NormalUser")
-                .ToList();
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
 
 
@@ -263,7 +261,8 @@ namespace BioMatricAttendance.Services
 
           var(startUtc, endUtc) = DateTimeHelper.GetUtcRangeForPakistanDate(startDate, endDate);    
             var devices = await _instituteRepository.GetDevicesByInstituteId(instituteId);
-
+            var FacilitydeviceIds = devices.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
             var deviceIds = devices.Select(d => d.DeviceId).ToList();
 
             if (!deviceIds.Any())
@@ -271,8 +270,8 @@ namespace BioMatricAttendance.Services
 
             var candidates = await _instituteRepository.GetCandidatesByDeviceIds(deviceIds);
 
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
             var logs = await _instituteRepository
                      .GetTimeLogs(deviceIds, startUtc, endUtc);

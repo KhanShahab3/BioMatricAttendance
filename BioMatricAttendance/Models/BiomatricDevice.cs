@@ -12,8 +12,9 @@ namespace BioMatricAttendance.Models
         public bool IsDeleted { get; set; } = false;
         public int ?InstituteId { get; set; }
         public Institute Institute { get; set; }
-        public bool isRegistered { get; set; } = false; 
-       
+        public bool isRegistered { get; set; } = false;
+        public bool isFacilityDevice { get; set; } = false;
+
         public ICollection<Candidate> Candidates { get; set; }
     }
 }

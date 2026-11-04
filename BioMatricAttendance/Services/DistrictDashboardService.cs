@@ -38,11 +38,14 @@ namespace BioMatricAttendance.Services
                 return new DistrictDashboardDto();
 
             var devices = await _regionRepo.GetDevicesAsync(instituteIds);
-            var deviceIds = devices.Select(d => d.DeviceId).ToList();
 
+            var FacilitydeviceIds = devices.Where(x=>x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x=>!x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var deviceIds = devices.Select(d => d.DeviceId).ToList();
             var candidates = await _repo.GetCandidatesByDeviceIds(deviceIds);
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
             var logs = await _repo.GetTimeLogs(deviceIds, startUtc, endUtc);
             var presentIds = logs.Select(l => (int)l.DeviceUserId).Distinct().ToList();
@@ -87,8 +90,8 @@ namespace BioMatricAttendance.Services
                     .ToList();
 
                 var instCandidates = candidates.Where(c => instDeviceIds.Contains(c.DeviceId)).ToList();
-                var instFaculty = instCandidates.Where(c => c.Previliges == "Manager").ToList();
-                var instStudents = instCandidates.Where(c => c.Previliges == "NormalUser").ToList();
+                var instFaculty = instCandidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+                var instStudents = instCandidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
                 var instLogs = logs.Where(l => instDeviceIds.Contains(l.DeviceId)).ToList();
 
                 // compute institute-specific present ids (prevents cross-institute leakage)
@@ -152,10 +155,11 @@ namespace BioMatricAttendance.Services
 
             var devices = await _regionRepo.GetDevicesAsync(instituteIds);
             var deviceIds = devices.Select(d => d.DeviceId).ToList();
-
+            var FacilitydeviceIds = devices.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
             var candidates = await _repo.GetCandidatesByDeviceIds(deviceIds);
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList(); 
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
             var logs = await _repo.GetTimeLogs(deviceIds, startUtc, endUtc);
             var presentIds = logs.Select(l => (int)l.DeviceUserId).Distinct().ToList();
@@ -187,8 +191,8 @@ namespace BioMatricAttendance.Services
                     .ToList();
 
                 var instCandidates = candidates.Where(c => instDeviceIds.Contains(c.DeviceId)).ToList();
-                var instFaculty = instCandidates.Where(c => c.Previliges == "Manager").ToList();
-                var instStudents = instCandidates.Where(c => c.Previliges == "NormalUser").ToList();
+                var instFaculty = instCandidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+                var instStudents = instCandidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
                 var instPresentIds = logs
                     .Where(l => instDeviceIds.Contains(l.DeviceId))

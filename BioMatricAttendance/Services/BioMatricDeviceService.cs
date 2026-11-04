@@ -28,6 +28,7 @@ namespace BioMatricAttendance.Services
             {
                 d.InstituteId = 0;
                 d.isRegistered = false;
+                d.isFacilityDevice = false;
             }
            
 
@@ -62,6 +63,7 @@ namespace BioMatricAttendance.Services
                 DeviceId = d.DeviceId,
                 SessionId = d.SessionId,
                 isRegistered = d.isRegistered,
+                isFacilityDevice=d.isFacilityDevice,
                 CreatedAt = d.CreatedAt
             }).ToList();
         }
