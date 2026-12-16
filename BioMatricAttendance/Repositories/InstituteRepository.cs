@@ -134,9 +134,9 @@ namespace BioMatricAttendance.Repositories
           
          var devcies= await _appContext.BiomatricDevices.Where(x => x.InstituteId == InstituteId && x.isRegistered).ToListAsync();
             var devicesIds = devcies.Select(i => i.DeviceId).ToList();
-
-            var candidates = await _appContext.Candidates
-     .Where(s => devicesIds.Contains(s.DeviceId) && s.Previliges == "NormalUser")
+            var FacilitydeviceIds = devcies.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devcies.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var candidates = await _appContext.Candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId))
      .Select(s => new InstituteCandidateResponse
      {
          Id = s.Id,
@@ -150,39 +150,34 @@ namespace BioMatricAttendance.Repositories
         }
       public async  Task<List<InstituteFacultyResponse>> GetInstituteWiseFaculty(int InstituteId)
         {
-            var devcies = await _appContext.BiomatricDevices.Where(x => x.InstituteId == InstituteId && x.isRegistered).ToListAsync();
+            var devcies = await _appContext.BiomatricDevices.Where(x => x.InstituteId == InstituteId && x.isRegistered && x.isFacilityDevice).ToListAsync();
             var devicesIds = devcies.Select(i => i.DeviceId).ToList();
 
-            var facilities = await _appContext.Candidates
-     .Where(s => devicesIds.Contains(s.DeviceId) && s.Previliges=="Manager")
-     .Select(s => new InstituteFacultyResponse
-     {
-         Id = s.Id,
-         Name = s.Name,
-         gender = s.gender.Value,
-         Designation=s.Designation
-     })
-     .ToListAsync();
-            return facilities;
-        }
+            var facilities = await _appContext.Candidates.Where(s => devicesIds.Contains(s.DeviceId))
+             .Select(s => new InstituteFacultyResponse
+             {
+                 Id = s.Id,
+                 Name = s.Name,
+                 gender = s.gender.Value,
+                 Designation=s.Designation
+             })
+             .ToListAsync();
+                    return facilities;
+                }
 
         public async Task<List<InstitutePresentStudentResponse>> GetPresentStudentByInstitute(int InstituteId, DateTime? StartDate, DateTime? EndDate)
         {
             var (startUtc, endUtc) = DateTimeHelper.GetUtcRangeForPakistanDate(StartDate, EndDate);
+            var devcies = await _appContext.BiomatricDevices.Where(x => x.InstituteId == InstituteId && x.isRegistered && !x.isFacilityDevice).ToListAsync();
+            var devicesIds = devcies.Select(i => i.DeviceId).ToList();
 
-           
-            var deviceIds = await _appContext.BiomatricDevices
-                .Where(d => d.InstituteId == InstituteId && d.isRegistered && !d.IsDeleted)
-                .Select(d => d.DeviceId)
-                
-                .ToListAsync();
 
-            if (!deviceIds.Any())
+            if (!devicesIds.Any())
                 return new List<InstitutePresentStudentResponse>();
 
            
             var candidates = await _appContext.Candidates
-                .Where(c => deviceIds.Contains(c.DeviceId) && c.Enable && c.Previliges.ToLower() == "normaluser")
+                .Where(c => devicesIds.Contains(c.DeviceId) && c.Enable)
                 .Select(c => new { c.DeviceId, c.DeviceUserId, c.Name ,c.Id})
                 .AsNoTracking()
                 .ToListAsync();
@@ -195,7 +190,7 @@ namespace BioMatricAttendance.Repositories
 
 
             var logs = await _appContext.TimeLogs
-            .Where(t => deviceIds.Contains(t.DeviceId)
+            .Where(t => devicesIds.Contains(t.DeviceId)
                         && candidateUserIds.Contains(t.DeviceUserId)
                         && t.PunchTime >= startUtc
                         && t.PunchTime < endUtc)
@@ -238,7 +233,7 @@ namespace BioMatricAttendance.Repositories
             var (startUtc, endUtc) = DateTimeHelper.GetUtcRangeForPakistanDate(StartDate, EndDate);
 
             var deviceIds = await _appContext.BiomatricDevices
-                .Where(d => d.InstituteId == InstituteId && d.isRegistered && !d.IsDeleted)
+                .Where(d => d.InstituteId == InstituteId && d.isRegistered && d.isFacilityDevice && !d.IsDeleted)
                 .Select(d => d.DeviceId)
                 .ToListAsync();
 
@@ -246,7 +241,7 @@ namespace BioMatricAttendance.Repositories
                 return new List<InstitutePresentFaculityResponse>();
 
             var candidates = await _appContext.Candidates
-                .Where(c => deviceIds.Contains(c.DeviceId) && c.Enable && c.Previliges.ToLower() == "manager")
+                .Where(c => deviceIds.Contains(c.DeviceId) && c.Enable )
                 .Select(c => new { c.DeviceId, c.DeviceUserId, c.Name, c.Id })
                 .AsNoTracking()
                 .ToListAsync();

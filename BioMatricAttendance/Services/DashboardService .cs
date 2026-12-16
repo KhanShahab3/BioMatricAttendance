@@ -26,32 +26,45 @@ namespace BioMatricAttendance.Services
             var instituteIds = institutes.Select(i => i.Id).ToList();
             var devices=await _dashboardRepository.GetDevices(instituteIds);
             var devicesIds = devices.Select(d => d.DeviceId).ToList();
-            var candidates = await _dashboardRepository.GetCandidates(devicesIds);
+            var FacilitydevicesIds = devices.Where(x=>x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdevicesIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var Facilitycandidates = await _dashboardRepository.GetCandidates(FacilitydevicesIds);
+            var Studentcandidates = await _dashboardRepository.GetCandidates(StudentdevicesIds);
 
-            var faculityMale=candidates.Where(m=>m.gender== Models.Gender.Male&& m.Previliges=="Manager").Count();
-            var faculityFemale=candidates.Where(f=>f.gender==Models.Gender.Female&& f.Previliges=="Manager").Count();   
-            var studentMale=candidates.Where(s=>s.gender==Gender.Male&&s.Previliges== "NormalUser").Count();
-            var studentFemale=candidates.Where(s=>s.gender==Gender.Female&&s.Previliges=="NormalUser").Count();
+            var faculityMale= Facilitycandidates.Where(m=>m.gender== Models.Gender.Male).Count();
+            var faculityFemale= Facilitycandidates.Where(f=>f.gender==Models.Gender.Female).Count();   
+            var studentMale= Studentcandidates.Where(s=>s.gender==Gender.Male).Count();
+            var studentFemale= Studentcandidates.Where(s=>s.gender==Gender.Female).Count();
 
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = Facilitycandidates.ToList();
+            var students = Studentcandidates.ToList();
+            List<TimeLogs> FacilitytodayLogs;
             List<TimeLogs> todayLogs;
+            List<TimeLogs> StudenttodayLogs;
             if (startDate == null && endDate == null)
             {
+                FacilitytodayLogs = await _dashboardRepository.GetTodayLogs(FacilitydevicesIds);
+                StudenttodayLogs = await _dashboardRepository.GetTodayLogs(StudentdevicesIds);
                 todayLogs = await _dashboardRepository.GetTodayLogs(devicesIds);
             }
             else
             {
-                todayLogs = await _dashboardRepository.GetLogs(devicesIds, startDate, endDate);
+                FacilitytodayLogs = await _dashboardRepository.GetTodayLogs(FacilitydevicesIds);
+                StudenttodayLogs = await _dashboardRepository.GetTodayLogs(StudentdevicesIds);
+                todayLogs = await _dashboardRepository.GetTodayLogs(devicesIds);
             }
             //var todayLogs= await _dashboardRepository.GetTodayLogs(devicesIds,startDate,endDate);
-            var presentCandidateIds = todayLogs
+            var FacilitypresentCandidateIds = FacilitytodayLogs
             .Select(t => (int)t.DeviceUserId)
             .Distinct()
             .ToList();
+            var StudentpresentCandidateIds = StudenttodayLogs
+           .Select(t => (int)t.DeviceUserId)
+           .Distinct()
+           .ToList();
 
-            var facultyPresent = faculty.Count(f => presentCandidateIds.Contains(f.DeviceUserId));
-            var studentsPresent = students.Count(s => presentCandidateIds.Contains(s.DeviceUserId));
+            var facultyPresent = faculty.Count(f => FacilitypresentCandidateIds.Contains(f.DeviceUserId));
+            var studentsPresent = students.Count(s => StudentpresentCandidateIds.Contains(s.DeviceUserId));
 
             var activeDeviceIds = todayLogs.Select(t => t.DeviceId).Distinct().ToList();
             var devicesActive = devices
@@ -71,10 +84,12 @@ namespace BioMatricAttendance.Services
             {
                 var instituteDevices = devices.Where(d => d.InstituteId == institute.Id).ToList();
                 var instituteDeviceIds = instituteDevices.Select(d => d.DeviceId).ToList();
-
-                var instituteCandidates = candidates.Where(c => instituteDeviceIds.Contains(c.DeviceId)).ToList();
-                var instituteFaculty = instituteCandidates.Where(c => c.Previliges == "Manager").ToList();
-                var instituteStudents = instituteCandidates.Where(c => c.Previliges == "NormalUser").ToList();
+                var instituteFacilityDeviceIds = instituteDevices.Where(d => d.isFacilityDevice).Select(d => d.DeviceId).ToList();
+                var instituteStudentDeviceIds = instituteDevices.Where(d => !d.isFacilityDevice).Select(d => d.DeviceId).ToList();
+                var instituteFacilityCandidates = Facilitycandidates.Where(c => instituteFacilityDeviceIds.Contains(c.DeviceId)).ToList();
+                var instituteStudentCandidates = Studentcandidates.Where(c => instituteStudentDeviceIds.Contains(c.DeviceId)).ToList();
+                var instituteFaculty = instituteFacilityCandidates.ToList();
+                var instituteStudents = instituteStudentCandidates.ToList();
 
                 var instituteTodayLogs = todayLogs.Where(t => instituteDeviceIds.Contains(t.DeviceId)).ToList();
                 var institutePresentIds = instituteTodayLogs.Select(t => (int)t.DeviceUserId).Distinct().ToList();
@@ -125,30 +140,37 @@ namespace BioMatricAttendance.Services
             var institutes = await _dashboardRepository.GetInstitutes(regionId);
             var instituteIds = institutes.Select(i => i.Id).ToList();
             var devices = await _dashboardRepository.GetDevices(instituteIds);
-            var deviceIds=devices.Select(d => d.DeviceId).ToList();
-            var candidates = await _dashboardRepository.GetCandidates(deviceIds);
-            var candidateIds=candidates.Select(c => c.Id).ToList();
-            var logs = await _dashboardRepository.GetLogs(deviceIds, startDate, endDate);
+            var facilitydeviceIds=devices.Where(x=>x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var studentdeviceIds = devices.Where(d=>d.isFacilityDevice==false).Select(d => d.DeviceId ).ToList();
+            var Facilitycandidates = await _dashboardRepository.GetCandidates(facilitydeviceIds);
+            var Studentcandidates = await _dashboardRepository.GetCandidates(studentdeviceIds);
+            var FacilitycandidateIds= Facilitycandidates.Select(c => c.Id).ToList();
+            var studentcandidateIds = Studentcandidates.Select(c => c.Id).ToList();
+            var Facilitylogs = await _dashboardRepository.GetLogs(facilitydeviceIds, startDate, endDate);
+            var Studentlogs = await _dashboardRepository.GetLogs(studentdeviceIds, startDate, endDate);
 
-            var presentCandidateIds = logs
+            var FacilitypresentCandidateIds = Facilitylogs
         .Select(t => (int)t.DeviceUserId)
         .Distinct()
         .ToList();
+            var StudentpresentCandidateIds = Studentlogs
+       .Select(t => (int)t.DeviceUserId)
+       .Distinct()
+       .ToList();
             var facultyReport = new List<InstituteAttendanceRowDto>();
             foreach (var institute in institutes)
             {
                 var instituteDeviceIds = devices
-                    .Where(d => d.InstituteId == institute.Id)
+                    .Where(d => d.InstituteId == institute.Id && d.isFacilityDevice)
                     .Select(d => d.DeviceId)
                     .ToList();
 
-                var instituteFaculty = candidates
-                    .Where(c => instituteDeviceIds.Contains(c.DeviceId) &&
-                               c.Previliges == "Manager")
+                var instituteFaculty = Facilitycandidates
+                    .Where(c => instituteDeviceIds.Contains(c.DeviceId))
                     .ToList();
 
                 var totalFaculty = instituteFaculty.Count;
-                var facultyPresent = instituteFaculty.Count(f => presentCandidateIds.Contains(f.DeviceUserId));
+                var facultyPresent = instituteFaculty.Count(f => FacilitypresentCandidateIds.Contains(f.DeviceUserId));
                 var facultyAbsent = totalFaculty - facultyPresent;
                 var attendancePct = totalFaculty > 0 ? (decimal)facultyPresent / totalFaculty * 100 : 0;
 
@@ -174,13 +196,12 @@ namespace BioMatricAttendance.Services
                     .Select(d => d.DeviceId)
                     .ToList();
 
-                var instituteStudents = candidates
-                    .Where(c => instituteDeviceIds.Contains(c.DeviceId) &&
-                               c.Previliges == "NormalUser")
+                var instituteStudents = Studentcandidates
+                    .Where(c => instituteDeviceIds.Contains(c.DeviceId))
                     .ToList();
 
                 var totalStudents = instituteStudents.Count;
-                var studentsPresent = instituteStudents.Count(s => presentCandidateIds.Contains(s.DeviceUserId));
+                var studentsPresent = instituteStudents.Count(s => StudentpresentCandidateIds.Contains(s.DeviceUserId));
                 var studentsAbsent = totalStudents - studentsPresent;
                 var attendancePct = totalStudents > 0 ? (decimal)studentsPresent / totalStudents * 100 : 0;
 
@@ -196,13 +217,13 @@ namespace BioMatricAttendance.Services
                     Status = GetAttendanceStatus(attendancePct)
                 });
             }
-            var allFaculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var allStudents = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var allFaculty = Facilitycandidates.ToList();
+            var allStudents = Studentcandidates.ToList();
 
             var totalFacultyCount = allFaculty.Count;
             var totalStudentsCount = allStudents.Count;
-            var facultyPresentCount = allFaculty.Count(f => presentCandidateIds.Contains(f.DeviceUserId));
-            var studentsPresentCount = allStudents.Count(s => presentCandidateIds.Contains(s.DeviceUserId));
+            var facultyPresentCount = allFaculty.Count(f => FacilitycandidateIds.Contains(f.DeviceUserId));
+            var studentsPresentCount = allStudents.Count(s => studentcandidateIds.Contains(s.DeviceUserId));
 
             var summary = new AttendanceReportSummaryDto
             {

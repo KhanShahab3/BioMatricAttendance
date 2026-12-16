@@ -6,6 +6,7 @@
         public long DeviceId { get; set; }
         public string SessionId { get; set; }
         public bool isRegistered { get; set; }
+        public bool isFacilityDevice {  get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

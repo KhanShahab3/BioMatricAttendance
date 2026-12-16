@@ -32,9 +32,11 @@ namespace BioMatricAttendance.Services
                 return new RegionDashboardDto();
             var devices = await _regionRepo.GetDevicesAsync(instituteIds);
             var deviceIds = devices.Select(d => d.DeviceId).ToList();
+            var FacilitydeviceIds = devices.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
             var candidates = await _repo.GetCandidatesByDeviceIds(deviceIds);
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
             var logs = await _repo.GetTimeLogs(deviceIds,  startUtc,endUtc);
             var presentIds = logs.Select(l => (int)l.DeviceUserId).Distinct().ToList();
@@ -67,11 +69,11 @@ namespace BioMatricAttendance.Services
 
 
 
-                StaffMaleCount = candidates.Count(c => c.gender == Gender.Male && c.Previliges=="Manager"),
-                StaffFemaleCount = candidates.Count(c => c.gender == Gender.Female && c.Previliges == "Manager"),
+                StaffMaleCount = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList().Count(c => c.gender == Gender.Male),
+                StaffFemaleCount = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList().Count(c => c.gender == Gender.Female),
 
-                StudentMaleCount = candidates.Count(c => c.gender == Gender.Male && c.Previliges == "NormalUser"),
-                StudentFemaleCount = candidates.Count(c => c.gender == Gender.Female && c.Previliges == "NormalUser"),
+                StudentMaleCount = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList().Count(c => c.gender == Gender.Male ),
+                StudentFemaleCount = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList().Count(c => c.gender == Gender.Female),
 
                 TotalCourses = await _regionRepo.GetCourseCountAsync(instituteIds)
             };
@@ -93,8 +95,8 @@ namespace BioMatricAttendance.Services
                 //if (!instCandidates.Any()) continue;
                 var instTotalDevices = instDeviceIds.Count;
 
-                var instFaculty = instCandidates.Where(c => c.Previliges == "Manager").ToList();
-                var instStudents = instCandidates.Where(c => c.Previliges == "NormalUser").ToList();
+                var instFaculty = instCandidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+                var instStudents = instCandidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
                 var instLogs = logs.Where(l => instDeviceIds.Contains(l.DeviceId)).ToList();
                 var instActiveDeviceIds = instLogs.Select(l => l.DeviceId).Distinct().ToList();
@@ -163,11 +165,12 @@ namespace BioMatricAttendance.Services
 
             var devices = await _regionRepo.GetDevicesAsync(instituteIds);
             var deviceIds = devices.Select(d => d.DeviceId).ToList();
+            var FacilitydeviceIds = devices.Where(x => x.isFacilityDevice).Select(d => d.DeviceId).ToList();
+            var StudentdeviceIds = devices.Where(x => !x.isFacilityDevice).Select(d => d.DeviceId).ToList();
 
-         
             var candidates = await _repo.GetCandidatesByDeviceIds(deviceIds);
-            var faculty = candidates.Where(c => c.Previliges == "Manager").ToList();
-            var students = candidates.Where(c => c.Previliges == "NormalUser").ToList();
+            var faculty = candidates.Where(c => FacilitydeviceIds.Contains(c.DeviceId)).ToList();
+            var students = candidates.Where(c => StudentdeviceIds.Contains(c.DeviceId)).ToList();
 
           
             var logs = await _repo.GetTimeLogs(deviceIds, startUtc, endUtc);
